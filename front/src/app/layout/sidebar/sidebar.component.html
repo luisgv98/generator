@@ -1,0 +1,43 @@
+<nav class="sidenav" [class.sidenav--collapsed]="state.isCollapsed()">
+  <div class="sidenav__content">
+    <ul class="sidenav__menu">
+      @for (item of items; track $index; let i = $index) {
+        <li class="sidenav__item">
+          @if (item.children?.length) {
+            <ng-container>
+              <div class="sidenav__link sidenav__link--submenu" (click)="toggleSubmenu(i)">
+                {{ item.icon }}
+                <span class="sidenav__label">{{ item.label | t }}</span>
+                <span [class.sidenav__arrow--rotated]="isOpen(i)">⏵</span>
+              </div>
+
+              <ul class="sidenav__submenu" [class.sidenav__submenu--open]="isOpen(i)">
+                @for (child of item.children; track $index) {
+                  <a class="sidenav__link sidenav__link--sublink" [routerLink]="child.route || ''">
+                    <span>{{ child.icon }}</span>
+                    {{ child.label | t }}
+                  </a>
+                }
+              </ul>
+            </ng-container>
+          } @else {
+            <a class="sidenav__link" [routerLink]="item.route || ''">
+              <span>{{ item.icon }}</span>
+              <span class="sidenav__label">{{ item.label | t }}</span>
+              @if (item.badge) {
+                <span class="sidenav__badge">{{ item.badge }}</span>
+              }
+            </a>
+          }
+        </li>
+      }
+    </ul>
+    <div class="sidenav__footer">
+      <span class="sidenav__version"> v {{ appVersion }} </span>
+    </div>
+  </div>
+</nav>
+
+<!-- Opcional: overlay para móvil si quieres cerrar al tocar fuera. 
+<div class="sidenav__overlay" *ngIf="!state.isCollapsed()" (click)="sidebar.toggle()"></div>
+-->

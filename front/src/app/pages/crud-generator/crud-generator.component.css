@@ -1,0 +1,90 @@
+.generator-page {
+  display: grid;
+  gap: 20px;
+}
+
+.generator-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.generator-card {
+  padding: 20px;
+  border: 1px solid #e5e5e5;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.generator-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.generator-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.generator-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.generator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.generator-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.generator-fields__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.generator-fields__header--spaced {
+  margin-top: 24px;
+}
+
+.generator-field {
+  padding: 16px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.generator-label {
+  display: block;
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+
+.generator-textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.generator-field__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.generator-page__error {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fdeceb;
+  color: #a3261a;
+}

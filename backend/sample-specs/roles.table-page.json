@@ -1,0 +1,41 @@
+{
+  "featureName": "gestor-roles",
+  "entityName": "Rol",
+  "entityNamePlural": "Roles",
+  "pattern": "table-page",
+  "route": "/seguridad/roles",
+  "libraryImportPath": "@defensa/ui",
+  "actions": ["create", "edit", "delete"],
+  "fields": [
+    {
+      "name": "id",
+      "label": "Id",
+      "tsType": "number",
+      "controlType": "number",
+      "inTable": false,
+      "inForm": false
+    },
+    {
+      "name": "name",
+      "label": "Nombre",
+      "tsType": "string",
+      "controlType": "text",
+      "required": true,
+      "inTable": true,
+      "inForm": true,
+      "sortable": true,
+      "filterable": true
+    },
+    {
+      "name": "description",
+      "label": "Descripción",
+      "tsType": "string",
+      "controlType": "textarea",
+      "required": true,
+      "inTable": true,
+      "inForm": true,
+      "sortable": true,
+      "filterable": true
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+.cdk-overlay-container {
+  z-index: 3000;
+}
+
+:root {
+  --font-family: 'Poppins', sans-serif;
+  --font-size: 14px;
+  --radius: 12px;
+  --radius-sm: 10px;
+  --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.08);
+  --shadow-md: 0 10px 30px rgba(2, 6, 23, 0.12);
+
+  --field-font-size: 0.875rem;
+  --field-line-height: 1.25;
+  --field-py: 8px;
+  --field-px: 12px;
+  --field-affordance: 48px;
+}
+
+/* Light preset */
+body.light {
+  --bg: #f9fafb;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --border-color: #e5e7eb;
+  --text-color: #111827;
+  --muted: #6b7280;
+
+  --primary-color: #6366f1;
+  --primary-color-strong: #4f46e5;
+
+  --hover-bg: rgba(99, 102, 241, 0.08);
+
+  --secondary-color: #e5e7eb;
+  --success-color: #28a745;
+  --info-color: #17a2b8;
+  --warn-color: #fd7e14;
+  --help-color: #6f42c1;
+  --danger-color: #d32f2f;
+  --contrast-color: #212529;
+}
+
+/* Dark preset */
+body.dark {
+  --bg: #0f172a;
+  --surface: #111827;
+  --surface-2: #0b1220;
+  --border-color: rgba(148, 163, 184, 0.22);
+  --text-color: #e5e7eb;
+  --muted: #a3b2c7;
+
+  --primary-color: #6366f1;
+  --primary-color-strong: #4f46e5;
+
+  --hover-bg: rgba(99, 102, 241, 0.08);
+
+  --secondary-color: #6c757d;
+  --success-color: #28a745;
+  --info-color: #17a2b8;
+  --warn-color: #fd7e14;
+  --help-color: #6f42c1;
+  --danger-color: #d32f2f;
+  --contrast-color: #212529;
+}
+
+body.dark lib-table {
+  --lib-surface: #0b1220 !important;
+  --lib-surface-2: #111827 !important;
+  --lib-text: #e5e7eb !important;
+  --lib-border: #1f2937 !important;
+  --lib-border-2: #243244 !important;
+  --lib-sticky-sep: #243244 !important;
+  --lib-hover: rgba(255, 255, 255, 0.03) !important;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  /* no body scroll */
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text-color);
+  font-family: var(--font-family), sans-serif;
+  font-size: var(--font-size);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+* {
+  box-sizing: border-box;
+}

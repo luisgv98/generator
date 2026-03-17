@@ -1,0 +1,170 @@
+<div class="generator-page" [formGroup]="form">
+  <header class="generator-page__header">
+    <div>
+      <h1>CRUD generator</h1>
+      <p>Construye la spec y pide al backend el zip del módulo Angular.</p>
+    </div>
+    <lib-button
+      variant="primary"
+      label="Generar zip"
+      [loading]="loading"
+      (clicked)="generate()"
+    ></lib-button>
+  </header>
+
+  @if (errorMessage) {
+    <div class="generator-page__error">{{ errorMessage }}</div>
+  }
+
+  <section class="generator-card">
+    <div class="generator-grid generator-grid--2">
+      <lib-input formControlName="featureName" label="Nombre feature"></lib-input>
+      <lib-input formControlName="entityName" label="Entidad singular"></lib-input>
+      <lib-input formControlName="entityNamePlural" label="Entidad plural"></lib-input>
+      <lib-select
+        formControlName="pattern"
+        label="Patrón"
+        [options]="patternOptions"
+      ></lib-select>
+      <lib-input formControlName="route" label="Ruta"></lib-input>
+      <lib-input
+        formControlName="libraryImportPath"
+        label="Import librería"
+      ></lib-input>
+    </div>
+
+    <div class="generator-actions">
+      <label><input type="checkbox" formControlName="create" /> Crear</label>
+      <label><input type="checkbox" formControlName="edit" /> Editar</label>
+      <label><input type="checkbox" formControlName="delete" /> Eliminar</label>
+    </div>
+  </section>
+
+  <section class="generator-card">
+    <div class="generator-fields__header">
+      <h2>Campos principales</h2>
+      <lib-button
+        variant="secondary"
+        label="Añadir campo"
+        (clicked)="addField()"
+      ></lib-button>
+    </div>
+
+    <div formArrayName="fields" class="generator-fields">
+      @for (field of fields.controls; track getFieldUid(field)) {
+        <div class="generator-field" [formGroupName]="$index">
+          <div class="generator-grid generator-grid--3">
+            <lib-input formControlName="name" label="name"></lib-input>
+            <lib-input formControlName="label" label="label"></lib-input>
+            <lib-input formControlName="tsType" label="tsType"></lib-input>
+            <lib-select
+              formControlName="controlType"
+              label="controlType"
+              [options]="controlTypeOptions"
+            ></lib-select>
+            <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
+            <lib-input
+              formControlName="optionsEndpoint"
+              label="optionsEndpoint"
+            ></lib-input>
+          </div>
+
+          <label class="generator-label">options JSON</label>
+          <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
+
+          <div class="generator-actions">
+            <label><input type="checkbox" formControlName="required" /> required</label>
+            <label><input type="checkbox" formControlName="inTable" /> inTable</label>
+            <label><input type="checkbox" formControlName="inForm" /> inForm</label>
+            <label><input type="checkbox" formControlName="sortable" /> sortable</label>
+            <label><input type="checkbox" formControlName="filterable" /> filterable</label>
+            <label><input type="checkbox" formControlName="editable" /> editable</label>
+          </div>
+
+          <div class="generator-field__footer">
+            <lib-button
+              variant="danger"
+              label="Eliminar campo"
+              (clicked)="removeField($index)"
+            ></lib-button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (isDetailPattern) {
+    <section class="generator-card" [formGroup]="detailGroup">
+      <div class="generator-fields__header">
+        <h2>Detalle relacionado</h2>
+      </div>
+
+      <div class="generator-grid generator-grid--2">
+        <lib-input formControlName="name" label="name detalle"></lib-input>
+        <lib-input formControlName="title" label="title detalle"></lib-input>
+        <lib-input formControlName="entityName" label="Entidad detalle singular"></lib-input>
+        <lib-input formControlName="entityNamePlural" label="Entidad detalle plural"></lib-input>
+        <lib-select
+          formControlName="selectionMode"
+          label="Modo de selección"
+          [options]="detailSelectionModeOptions"
+        ></lib-select>
+      </div>
+
+      <div class="generator-actions">
+        <label><input type="checkbox" formControlName="editable" /> Detalle editable inline</label>
+      </div>
+
+      <div class="generator-fields__header generator-fields__header--spaced">
+        <h3>Campos del detalle</h3>
+        <lib-button
+          variant="secondary"
+          label="Añadir campo detalle"
+          (clicked)="addDetailField()"
+        ></lib-button>
+      </div>
+
+      <div formArrayName="fields" class="generator-fields">
+        @for (field of detailFields.controls; track getFieldUid(field)) {
+          <div class="generator-field" [formGroupName]="$index">
+            <div class="generator-grid generator-grid--3">
+              <lib-input formControlName="name" label="name"></lib-input>
+              <lib-input formControlName="label" label="label"></lib-input>
+              <lib-input formControlName="tsType" label="tsType"></lib-input>
+              <lib-select
+                formControlName="controlType"
+                label="controlType"
+                [options]="controlTypeOptions"
+              ></lib-select>
+              <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
+              <lib-input
+                formControlName="optionsEndpoint"
+                label="optionsEndpoint"
+              ></lib-input>
+            </div>
+
+            <label class="generator-label">options JSON</label>
+            <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
+
+            <div class="generator-actions">
+              <label><input type="checkbox" formControlName="required" /> required</label>
+              <label><input type="checkbox" formControlName="inTable" /> inTable</label>
+              <label><input type="checkbox" formControlName="inForm" /> inForm</label>
+              <label><input type="checkbox" formControlName="sortable" /> sortable</label>
+              <label><input type="checkbox" formControlName="filterable" /> filterable</label>
+              <label><input type="checkbox" formControlName="editable" /> editable</label>
+            </div>
+
+            <div class="generator-field__footer">
+              <lib-button
+                variant="danger"
+                label="Eliminar campo detalle"
+                (clicked)="removeDetailField($index)"
+              ></lib-button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

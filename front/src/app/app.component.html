@@ -1,0 +1,11 @@
+<app-navbar></app-navbar>
+<app-sidebar [items]="menu"></app-sidebar>
+
+<main class="layout__content" [class.layout__content--collapsed]="sidebarState.isCollapsed()">
+  <lib-card [fluid]="true" [fullHeight]="true" [scroll]="true">
+    @if (loading()) {
+      <core-spinner></core-spinner>
+    }
+    <router-outlet></router-outlet>
+  </lib-card>
+</main>

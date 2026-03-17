@@ -1,0 +1,45 @@
+<div class="login">
+  <div class="login__grid">
+    <!-- HERO -->
+    <section class="login__hero" aria-hidden="true">
+      <div class="login__hero-overlay">
+        <h2 class="login__hero-title">
+          La forma más fácil de enviar tus archivos de forma privada
+        </h2>
+        <p class="login__hero-subtitle">Transferencias cifradas de extremo a extremo</p>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <form class="login__form" [formGroup]="fg" (ngSubmit)="submit()" novalidate>
+      <h2 class="login__brand">CORE TEST</h2>
+      <p class="login__lead">Inicia sesión en tu cuenta</p>
+
+      <lib-input
+        class="login__control"
+        formControlName="usuarioId"
+        label="Username"
+        [showErrorBorder]="true"
+        [required]="true"
+      ></lib-input>
+
+      <lib-input
+        class="login__control"
+        formControlName="password"
+        type="password"
+        label="Contraseña"
+        [showErrorBorder]="true"
+        [required]="true"
+      ></lib-input>
+
+      <div class="login__actions">
+        <lib-button
+          type="submit"
+          [variant]="'primary'"
+          [label]="state().loading ? 'Iniciando…' : 'Iniciar sesión'"
+          [disabled]="state().loading"
+        ></lib-button>
+      </div>
+    </form>
+  </div>
+</div>

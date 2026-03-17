@@ -1,0 +1,236 @@
+/* ===== Block ===== */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ===== Elements ===== */
+.navbar__left,
+.navbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.navbar__left {
+  min-width: 0;
+}
+
+.navbar__logo {
+  height: 28px;
+  flex: 0 0 auto;
+}
+
+.navbar__counter {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--primary-color);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Panel */
+.navbar__panel {
+  position: absolute;
+  right: 12px;
+  top: 60px;
+  width: 360px;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 8px;
+  z-index: 60;
+}
+
+.navbar__panel-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px;
+  background: var(--surface);
+}
+
+.navbar__btn-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.navbar__chip {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+}
+.navbar__chip:hover {
+  background: var(--hover-bg);
+}
+.navbar__chip--danger {
+  border-color: transparent;
+  background: #ef4444;
+  color: #fff;
+}
+.navbar__chip--danger:hover {
+  opacity: 0.92;
+}
+
+.navbar__list {
+  display: grid;
+  gap: 4px;
+}
+
+.navbar__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+}
+.navbar__item:hover {
+  background: var(--hover-bg);
+}
+.navbar__item--unread .navbar__title {
+  font-weight: 600;
+}
+
+.navbar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primary-color);
+  flex: 0 0 auto;
+}
+
+.navbar__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.navbar__title {
+  color: var(--text-color);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.navbar__time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.navbar__actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.navbar__mini-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-2);
+  color: var(--text-color);
+  cursor: pointer;
+}
+.navbar__mini-btn:hover {
+  background: var(--hover-bg);
+}
+.navbar__mini-btn--danger {
+  border-color: transparent;
+  background: #ef4444;
+  color: #fff;
+}
+
+.navbar__empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.navbar__overlay {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  z-index: 40;
+}
+
+/* ===== Responsive ===== */
+
+/* <= 1024px: compacta un poco el header */
+@media (max-width: 1024px) {
+  .navbar {
+    height: 54px;
+    padding: 8px 10px;
+  }
+  .navbar__logo {
+    height: 26px;
+  }
+}
+
+/* <= 768px: botones más grandes para touch y panel más ancho */
+@media (max-width: 768px) {
+  .navbar {
+    height: 52px;
+    padding: 6px 10px;
+  }
+  .navbar__left,
+  .navbar__right {
+    gap: 8px;
+  }
+
+  .navbar__panel {
+    right: 8px;
+    top: 56px; /* justo bajo la barra */
+    width: min(420px, 92vw);
+    max-height: 70vh;
+  }
+}
+
+/* <= 480px: máxima compactación, opción de ocultar logo si hace falta */
+@media (max-width: 480px) {
+  .navbar {
+    padding: 6px 8px;
+  }
+  .navbar__logo {
+    display: none;
+  } /* quita esto si quieres mantener el logo en móviles */
+  .navbar__panel-header {
+    padding: 8px 6px;
+  }
+  .navbar__chip {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .navbar__item {
+    gap: 8px;
+    padding: 8px 6px;
+  }
+  .navbar__actions {
+    gap: 4px;
+  }
+}

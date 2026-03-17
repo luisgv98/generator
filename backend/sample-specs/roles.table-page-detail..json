@@ -1,0 +1,101 @@
+{
+  "featureName": "gestor-roles",
+  "entityName": "Rol",
+  "entityNamePlural": "Roles",
+  "pattern": "table-page-detail",
+  "route": "/role",
+  "libraryImportPath": "@defensa/ui",
+  "actions": ["create", "edit", "delete"],
+  "fields": [
+    {
+      "name": "id",
+      "label": "Id",
+      "tsType": "number",
+      "controlType": "number",
+      "required": false,
+      "inTable": false,
+      "inForm": false,
+      "sortable": false,
+      "filterable": false,
+      "editable": false,
+      "options": []
+    },
+    {
+      "name": "nombre",
+      "label": "Nombre",
+      "tsType": "string",
+      "controlType": "text",
+      "required": true,
+      "inTable": true,
+      "inForm": true,
+      "sortable": true,
+      "filterable": true,
+      "editable": false,
+      "options": []
+    },
+    {
+      "name": "descripcion",
+      "label": "Descripción",
+      "tsType": "string",
+      "controlType": "text",
+      "required": false,
+      "inTable": true,
+      "inForm": true,
+      "sortable": false,
+      "filterable": false,
+      "editable": false,
+      "options": []
+    }
+  ],
+  "detail": {
+    "type": "related-table",
+    "name": "permisos",
+    "title": "Permisos del rol",
+    "entityName": "Permiso",
+    "entityNamePlural": "Permisos",
+    "editable": true,
+    "selectionMode": "table-checkbox",
+    "fields": [
+      {
+        "name": "id",
+        "label": "Id",
+        "tsType": "number",
+        "controlType": "number",
+        "required": false,
+        "inTable": false,
+        "inForm": false,
+        "sortable": false,
+        "filterable": false,
+        "editable": false,
+        "options": []
+      },
+      {
+        "name": "tipo",
+        "label": "Tipo",
+        "tsType": "string",
+        "controlType": "text",
+        "required": false,
+        "inTable": true,
+        "inForm": false,
+        "sortable": false,
+        "filterable": false,
+        "editable": false,
+        "options": []
+      },
+      {
+        "name": "enabled",
+        "label": "Activo",
+        "tsType": "boolean",
+        "controlType": "checkbox",
+        "required": false,
+        "inTable": true,
+        "inForm": false,
+        "sortable": false,
+        "filterable": false,
+        "editable": true,
+        "defaultValue": true,
+        "options": []
+      }
+    ]
+  }
+}

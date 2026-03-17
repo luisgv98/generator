@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+
+# Necesario para permitir interacción en el hook
+exec < /dev/tty
+
+node scripts/commit-prompt.js "$1"

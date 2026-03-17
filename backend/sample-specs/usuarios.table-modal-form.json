@@ -1,0 +1,36 @@
+{
+  "featureName": "usuarios",
+  "entityName": "Usuario",
+  "entityNamePlural": "Usuarios",
+  "pattern": "table-simple",
+  "primaryKey": "id",
+  "route": "",
+  "libraryImportPath": "@defensa/ui",
+  "actions": [],
+  "fields": [
+    {
+      "name": "id",
+      "label": "Id",
+      "tsType": "number",
+      "controlType": "number",
+      "required": false,
+      "inTable": false,
+      "inForm": false,
+      "sortable": false,
+      "filterable": false,
+      "options": []
+    },
+    {
+      "name": "nombre",
+      "label": "Nombre",
+      "tsType": "string",
+      "controlType": "text",
+      "required": false,
+      "inTable": true,
+      "inForm": false,
+      "sortable": false,
+      "filterable": false,
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+<nav class="navbar">
+  <div class="navbar__left">
+    <img class="navbar__logo" [src]="'logo.png'" alt="logo" />
+    @if (auth.isAuthenticated()) {
+      <lib-rounder-btn (clicked)="sidebar.toggle()" [variant]="'secondary'"> ☰ </lib-rounder-btn>
+    }
+  </div>
+
+  <div class="navbar__right">
+    <lib-rounder-btn (clicked)="toggleLang()" [variant]="'secondary'">
+      {{ i18n.lang() === 'es' ? 'ES' : 'EN' }}
+    </lib-rounder-btn>
+    <lib-rounder-btn (clicked)="toggleTheme()" [variant]="'secondary'"> ☀ </lib-rounder-btn>
+
+    @if (auth.isAuthenticated()) {
+      <lib-rounder-btn (clicked)="toggleNotif()" [variant]="'secondary'">
+        🔔︎
+        @if (notifTotal) {
+          <span class="navbar__counter">{{ notifUnread }}/{{ notifTotal }}</span>
+        }
+      </lib-rounder-btn>
+      <lib-rounder-btn (clicked)="logout()" [variant]="'secondary'"> ⏻ </lib-rounder-btn>
+    }
+  </div>
+
+  @if (notifOpen) {
+    <div class="navbar__panel" (click)="$event.stopPropagation()">
+      <div class="navbar__panel-header">
+        <span>Notificaciones</span>
+        <div class="navbar__btn-group">
+          <button class="navbar__chip" (click)="markAllNotifsRead()" [disabled]="notifUnread === 0">
+            Visualizar todas
+          </button>
+          <button
+            class="navbar__chip navbar__chip--danger"
+            (click)="clearAllNotifs()"
+            [disabled]="notifTotal === 0"
+          >
+            Vaciar
+          </button>
+        </div>
+      </div>
+
+      @if (notifications.length) {
+        <div class="navbar__list">
+          @for (n of notifications; track n.id) {
+            <div class="navbar__item" [class.navbar__item--unread]="n.unread">
+              <div class="navbar__dot"></div>
+              <div class="navbar__content">
+                <div class="navbar__title">{{ n.title }}</div>
+                <div class="navbar__time">{{ n.time }}</div>
+              </div>
+              <div class="navbar__actions">
+                @if (n.unread) {
+                  <button class="navbar__mini-btn" title="Leído" (click)="markAsRead(n.id)">
+                    ✔
+                  </button>
+                }
+                <button
+                  class="navbar__mini-btn navbar__mini-btn--danger"
+                  title="Eliminar"
+                  (click)="deleteNotif(n.id)"
+                >
+                  ✖
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="navbar__empty">Sin notificaciones</div>
+      }
+    </div>
+  }
+</nav>
+
+@if (notifOpen) {
+  <div class="navbar__overlay" (click)="closePanels()"></div>
+}

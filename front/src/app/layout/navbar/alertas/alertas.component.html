@@ -1,0 +1,17 @@
+<div class="alerts">
+  <header class="alerts__header">
+    <h1 class="alerts__title">Gestor de alertas</h1>
+  </header>
+
+  <div class="alerts__table">
+    <lib-table
+      [columns]="columns"
+      [data]="alertas()"
+      [columnPicker]="false"
+      [actionsEnabled]="false"
+      [filtersEnabled]="true"
+      [paginationEnabled]="true"
+    >
+    </lib-table>
+  </div>
+</div>

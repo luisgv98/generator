@@ -1,0 +1,323 @@
+<h2>{{ 'setting.name' | t }}</h2>
+
+<!-- ROOT -->
+<h3 class="section-title">Base (root)</h3>
+<div class="grid">
+  <lib-select
+    label="Fuente"
+    placeholder="Selecciona una fuente"
+    [options]="fuentes"
+    [searchable]="true"
+    [required]="true"
+    [ngModel]="settings().fontFamily"
+    (ngModelChange)="patch({ fontFamily: $event })"
+  ></lib-select>
+
+  <lib-input
+    label="Font size (px)"
+    [type]="'number'"
+    [ngModel]="settings().fontSize"
+    (ngModelChange)="patch({ fontSize: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Radius (px)"
+    [type]="'number'"
+    [ngModel]="settings().radius"
+    (ngModelChange)="patch({ radius: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Radius sm (px)"
+    [type]="'number'"
+    [ngModel]="settings().radiusSm"
+    (ngModelChange)="patch({ radiusSm: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Shadow sm"
+    [type]="'text'"
+    [ngModel]="settings().shadowSm"
+    (ngModelChange)="patch({ shadowSm: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="Shadow md"
+    [type]="'text'"
+    [ngModel]="settings().shadowMd"
+    (ngModelChange)="patch({ shadowMd: $event })"
+  ></lib-input>
+
+  <!-- ✅ NUEVO: altura común de inputs/select -->
+  <lib-input
+    label="Field height (px)"
+    [type]="'number'"
+    [ngModel]="settings().fieldHeight"
+    (ngModelChange)="patch({ fieldHeight: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Field font-size (ej: 0.875rem)"
+    [type]="'text'"
+    [ngModel]="settings().fieldFontSize"
+    (ngModelChange)="patch({ fieldFontSize: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="Field line-height"
+    [type]="'number'"
+    [ngModel]="settings().fieldLineHeight"
+    (ngModelChange)="patch({ fieldLineHeight: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Field py (px)"
+    [type]="'number'"
+    [ngModel]="settings().fieldPy"
+    (ngModelChange)="patch({ fieldPy: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Field px (px)"
+    [type]="'number'"
+    [ngModel]="settings().fieldPx"
+    (ngModelChange)="patch({ fieldPx: +$event })"
+  ></lib-input>
+
+  <lib-input
+    label="Field affordance (px)"
+    [type]="'number'"
+    [ngModel]="settings().fieldAffordance"
+    (ngModelChange)="patch({ fieldAffordance: +$event })"
+  ></lib-input>
+</div>
+
+<!-- LIGHT -->
+<h3 class="section-title">Modo claro (body.light)</h3>
+<div class="grid">
+  <lib-input
+    label="bg"
+    [type]="'color'"
+    [ngModel]="settings().light.bg"
+    (ngModelChange)="patchMode('light', { bg: $event })"
+  ></lib-input>
+  <lib-input
+    label="surface"
+    [type]="'color'"
+    [ngModel]="settings().light.surface"
+    (ngModelChange)="patchMode('light', { surface: $event })"
+  ></lib-input>
+  <lib-input
+    label="surface-2"
+    [type]="'color'"
+    [ngModel]="settings().light.surface2"
+    (ngModelChange)="patchMode('light', { surface2: $event })"
+  ></lib-input>
+  <lib-input
+    label="border-color"
+    [type]="'color'"
+    [ngModel]="settings().light.borderColor"
+    (ngModelChange)="patchMode('light', { borderColor: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="text-color"
+    [type]="'color'"
+    [ngModel]="settings().light.textColor"
+    (ngModelChange)="patchMode('light', { textColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="muted"
+    [type]="'color'"
+    [ngModel]="settings().light.muted"
+    (ngModelChange)="patchMode('light', { muted: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="primary-color"
+    [type]="'color'"
+    [ngModel]="settings().light.primaryColor"
+    (ngModelChange)="patchMode('light', { primaryColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="primary-color-strong"
+    [type]="'color'"
+    [ngModel]="settings().light.primaryColorStrong"
+    (ngModelChange)="patchMode('light', { primaryColorStrong: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="color-danger"
+    [type]="'color'"
+    [ngModel]="settings().light.colorDanger"
+    (ngModelChange)="patchMode('light', { colorDanger: $event })"
+  ></lib-input>
+  <lib-input
+    label="hover-bg (rgba...)"
+    [type]="'text'"
+    [ngModel]="settings().light.hoverBg"
+    (ngModelChange)="patchMode('light', { hoverBg: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="secondary-color"
+    [type]="'color'"
+    [ngModel]="settings().light.secondaryColor"
+    (ngModelChange)="patchMode('light', { secondaryColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="success-color"
+    [type]="'color'"
+    [ngModel]="settings().light.successColor"
+    (ngModelChange)="patchMode('light', { successColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="info-color"
+    [type]="'color'"
+    [ngModel]="settings().light.infoColor"
+    (ngModelChange)="patchMode('light', { infoColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="warn-color"
+    [type]="'color'"
+    [ngModel]="settings().light.warnColor"
+    (ngModelChange)="patchMode('light', { warnColor: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="help-color"
+    [type]="'color'"
+    [ngModel]="settings().light.helpColor"
+    (ngModelChange)="patchMode('light', { helpColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="danger-color"
+    [type]="'color'"
+    [ngModel]="settings().light.dangerColor"
+    (ngModelChange)="patchMode('light', { dangerColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="contrast-color"
+    [type]="'color'"
+    [ngModel]="settings().light.contrastColor"
+    (ngModelChange)="patchMode('light', { contrastColor: $event })"
+  ></lib-input>
+</div>
+
+<!-- DARK -->
+<h3 class="section-title">Modo oscuro (body.dark)</h3>
+<div class="grid">
+  <lib-input
+    label="bg"
+    [type]="'color'"
+    [ngModel]="settings().dark.bg"
+    (ngModelChange)="patchMode('dark', { bg: $event })"
+  ></lib-input>
+  <lib-input
+    label="surface"
+    [type]="'color'"
+    [ngModel]="settings().dark.surface"
+    (ngModelChange)="patchMode('dark', { surface: $event })"
+  ></lib-input>
+  <lib-input
+    label="surface-2"
+    [type]="'color'"
+    [ngModel]="settings().dark.surface2"
+    (ngModelChange)="patchMode('dark', { surface2: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="border-color (rgba...)"
+    [type]="'text'"
+    [ngModel]="settings().dark.borderColor"
+    (ngModelChange)="patchMode('dark', { borderColor: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="text-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.textColor"
+    (ngModelChange)="patchMode('dark', { textColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="muted"
+    [type]="'color'"
+    [ngModel]="settings().dark.muted"
+    (ngModelChange)="patchMode('dark', { muted: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="primary-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.primaryColor"
+    (ngModelChange)="patchMode('dark', { primaryColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="primary-color-strong"
+    [type]="'color'"
+    [ngModel]="settings().dark.primaryColorStrong"
+    (ngModelChange)="patchMode('dark', { primaryColorStrong: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="color-danger"
+    [type]="'color'"
+    [ngModel]="settings().dark.colorDanger"
+    (ngModelChange)="patchMode('dark', { colorDanger: $event })"
+  ></lib-input>
+  <lib-input
+    label="hover-bg (rgba...)"
+    [type]="'text'"
+    [ngModel]="settings().dark.hoverBg"
+    (ngModelChange)="patchMode('dark', { hoverBg: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="secondary-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.secondaryColor"
+    (ngModelChange)="patchMode('dark', { secondaryColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="success-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.successColor"
+    (ngModelChange)="patchMode('dark', { successColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="info-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.infoColor"
+    (ngModelChange)="patchMode('dark', { infoColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="warn-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.warnColor"
+    (ngModelChange)="patchMode('dark', { warnColor: $event })"
+  ></lib-input>
+
+  <lib-input
+    label="help-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.helpColor"
+    (ngModelChange)="patchMode('dark', { helpColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="danger-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.dangerColor"
+    (ngModelChange)="patchMode('dark', { dangerColor: $event })"
+  ></lib-input>
+  <lib-input
+    label="contrast-color"
+    [type]="'color'"
+    [ngModel]="settings().dark.contrastColor"
+    (ngModelChange)="patchMode('dark', { contrastColor: $event })"
+  ></lib-input>
+</div>
+
+<div class="actions">
+  <lib-button variant="primary" label="Aplicar" (clicked)="apply()"></lib-button>
+  <lib-button variant="secondary" label="Restablecer" (clicked)="reset()"></lib-button>
+</div>

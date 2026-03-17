@@ -1,0 +1,57 @@
+{
+  "name": "navantia",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "st-proxy": "ng serve --proxy-config proxy.conf.json",
+    "build": "ng build --base-href /navantia/ --deploy-url /navantia/",
+    "watch": "ng build --watch --configuration development",
+    "test": "jest",
+    "test:pass": "jest --passWithNoTests",
+    "test:watch": "jest --watch",
+    "test:ci": "jest --runInBand --coverage",
+    "prepare": "husky",
+    "prettier": "prettier -c .",
+    "prettier:fix": "prettier -w .",
+    "commit": "cz"
+  },
+  "dependencies": {
+    "@angular/cdk": "^19.2.0",
+    "@angular/animations": "^19.2.0",
+    "@angular/common": "^19.2.0",
+    "@angular/compiler": "^19.2.0",
+    "@angular/core": "^19.2.0",
+    "@angular/forms": "^19.2.0",
+    "@angular/platform-browser": "^19.2.0",
+    "@angular/platform-browser-dynamic": "^19.2.0",
+    "@angular/router": "^19.2.0",
+    "@defensa/ui": "19.2.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^19.2.15",
+    "@angular/cli": "^19.2.14",
+    "@angular/compiler-cli": "^19.2.0",
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "@commitlint/cz-commitlint": "^19.8.1",
+    "@types/jest": "^29.5.12",
+    "commitizen": "^4.3.1",
+    "husky": "^9.1.7",
+    "inquirer": "^9.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "jest-preset-angular": "^14.5.4",
+    "jsdom": "^22.1.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.7.2"
+  },
+  "config": {
+    "commitizen": {
+      "path": "@commitlint/cz-commitlint"
+    }
+  }
+}

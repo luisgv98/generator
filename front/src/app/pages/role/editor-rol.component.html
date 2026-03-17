@@ -1,0 +1,37 @@
+<div class="editor-page editor-page--detail">
+  <lib-card [title]="'Rol - edición'" [padding]="20">
+    <form-rol
+      [form]="form"
+      [saving]="store.saving()"
+      [mode]="store.selectedItem() ? 'edit' : 'create'"
+      [showActions]="false"
+      (save)="onSave()"
+      (cancel)="onCancel()"
+    ></form-rol>
+  </lib-card>
+
+  <lib-card [title]="'Permisos del rol'" [padding]="20">
+    <lib-table
+      [data]="permisosTableRows()"
+      [columns]="permisosColumns"
+      [columnPicker]="false"
+      [actionsEnabled]="false"
+      [paginationEnabled]="true"
+    >
+      <ng-template [libTableCell]="'enabled'" let-row>
+        <label class="editor-page__detail-checkbox">
+          <input
+            type="checkbox"
+            [checked]="!!row.enabled"
+            (change)="onTogglePermisoSelection(row, $any($event.target).checked)"
+          />
+        </label>
+      </ng-template>
+    </lib-table>
+  </lib-card>
+
+  <div class="editor-page__footer-actions">
+    <lib-button variant="neutral" label="Cancelar" (clicked)="onCancel()"></lib-button>
+    <lib-button variant="primary" label="Guardar" [loading]="store.saving()" (clicked)="onSave()"></lib-button>
+  </div>
+</div>
