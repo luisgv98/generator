@@ -11,11 +11,7 @@ import { authGuard } from './auth/core/auth.guard';
 
 import { GestorAlertasComponent } from './layout/navbar/alertas/alertas.component';
 import { CrudGeneratorComponent } from './pages/crud-generator/crud-generator.component';
-import { UsuarioContainerComponent } from './pages/gestor-usuarios/gestor-usuarios.component';
-import { RolContainerComponent } from './pages/role/role.component';
-import { EditorRolComponent } from './pages/role/editor-rol.component';
-import { CiudadContainerComponent } from './pages/ciudades/ciudades.component';
-import { PuebloContainerComponent } from './pages/pruebo/pruebo.component';
+
 
 
 
@@ -32,16 +28,7 @@ export const routes: Routes = [
 
   { path: 'alertas', component: GestorAlertasComponent, title: 'Alertas' },
   { path: 'generador', component: CrudGeneratorComponent, title: 'generador' },
-   { path: 'pruebas', component: RolContainerComponent, title: 'pruebas' },
-  {
-    path: 'role/new',
-    component: EditorRolComponent,
-    title: 'Nuevo rol'
-  },
-  {
-    path: 'role/:id',
-    component: EditorRolComponent,
-    title: 'Editar rol'
-  },
+ /*   { path: 'pruebas', component: RolContainerComponent, title: 'pruebas' }, */
+
   { path: '**', redirectTo: '' },
 ];

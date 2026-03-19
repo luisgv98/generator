@@ -1,10 +1,15 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import JSZip from 'jszip';
 import { crudSpecSchema } from './schema.js';
 import { generateCrudFiles } from './templates.js';
+import { aiProposeRequestSchema, aiRefineRequestSchema } from './ai/ai-spec.schema.js';
+import { proposeSpecFromDescription, refineSpecFromAnswers } from './ai/ai-spec.service.js';
+import { aiWizardRouter } from './ai/ai-wizard.routes.js';
 
 const app = express();
+
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
@@ -18,7 +23,7 @@ app.post('/api/generator/crud', async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       message: 'Spec inválida',
-      errors: parsed.error.flatten()
+      errors: parsed.error.flatten(),
     });
   }
 
@@ -26,22 +31,56 @@ app.post('/api/generator/crud', async (req, res) => {
   const files = generateCrudFiles(spec);
   const zip = new JSZip();
 
-  files.forEach(file => zip.file(file.path, file.content));
+  files.forEach((file) => zip.file(file.path, file.content));
 
   const buffer = await zip.generateAsync({
     type: 'nodebuffer',
     compression: 'DEFLATE',
-    compressionOptions: { level: 9 }
+    compressionOptions: { level: 9 },
   });
 
   res.setHeader('Content-Type', 'application/zip');
-  res.setHeader('Content-Disposition', `attachment; filename="${toKebab(spec.featureName)}.zip"`);
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="${toKebab(spec.featureName)}.zip"`
+  );
   res.send(buffer);
 });
+
+app.post('/api/ai/propose-spec', async (req, res) => {
+  try {
+    const payload = aiProposeRequestSchema.parse(req.body);
+    const result = await proposeSpecFromDescription(payload);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({
+      message: 'No se pudo proponer la spec.',
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+app.post('/api/ai/refine-spec', async (req, res) => {
+  try {
+    const payload = aiRefineRequestSchema.parse(req.body);
+    const result = await refineSpecFromAnswers(payload);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({
+      message: 'No se pudo refinar la spec.',
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+app.use('/api/ai-wizard', aiWizardRouter);
 
 const port = process.env.PORT || 3001;
 app.listen(port, () => {
   console.log(`CRUD generator backend escuchando en http://localhost:${port}`);
+  console.log('[ENV] AI_PROVIDER =', process.env.AI_PROVIDER);
+  console.log('[ENV] OLLAMA_URL =', process.env.OLLAMA_URL);
+  console.log('[ENV] OLLAMA_MODEL =', process.env.OLLAMA_MODEL);
 });
 
 function toKebab(value) {

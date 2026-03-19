@@ -1,170 +1,343 @@
-<div class="generator-page" [formGroup]="form">
-  <header class="generator-page__header">
-    <div>
-      <h1>CRUD generator</h1>
-      <p>Construye la spec y pide al backend el zip del módulo Angular.</p>
+<div class="generator-page">
+  <section class="assistant-card" [formGroup]="wizardForm">
+    <div class="assistant-card__header">
+      <div>
+        <h1 class="assistant-card__title">
+          {{ wizardResult ? wizardTitle : 'Asistente IA' }}
+        </h1>
+        <p class="assistant-card__subtitle">
+          Describe lo que quieres y el asistente te hará solo las preguntas necesarias.
+        </p>
+      </div>
+
+      @if (wizardResult) {
+        <lib-button
+          variant="secondary"
+          label="Reiniciar"
+          (clicked)="resetWizard()"
+        ></lib-button>
+      }
     </div>
-    <lib-button
-      variant="primary"
-      label="Generar zip"
-      [loading]="loading"
-      (clicked)="generate()"
-    ></lib-button>
-  </header>
+
+    @if (!wizardResult) {
+      <div class="assistant-step">
+        <div class="assistant-step__badge">1</div>
+        <div class="assistant-step__content">
+          <h2>Empieza por una frase simple</h2>
+          <p>Ejemplo: <strong>“Quiero una pantalla de ciudades”</strong></p>
+
+          <lib-input
+            formControlName="description"
+            label="Qué quieres construir"
+          ></lib-input>
+
+          <div class="assistant-actions">
+            <lib-button
+              variant="primary"
+              label="Empezar asistente"
+              [loading]="wizardLoading"
+              (clicked)="startWizard()"
+            ></lib-button>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="assistant-summary">
+        <div class="assistant-summary__item">
+          <span class="assistant-summary__label">Entidad</span>
+          <strong>{{ wizardEntityName }}</strong>
+        </div>
+        <div class="assistant-summary__item">
+          <span class="assistant-summary__label">Plural</span>
+          <strong>{{ wizardEntityNamePlural }}</strong>
+        </div>
+        <div class="assistant-summary__item">
+          <span class="assistant-summary__label">Objetivo</span>
+          <strong>{{ wizardGoalLabel }}</strong>
+        </div>
+        <div class="assistant-summary__item">
+          <span class="assistant-summary__label">Edición</span>
+          <strong>{{ wizardEditingModeLabel }}</strong>
+        </div>
+        <div class="assistant-summary__item">
+          <span class="assistant-summary__label">Ruta</span>
+          <strong>{{ wizardRouteLabel }}</strong>
+        </div>
+      </div>
+
+      <div class="assistant-box assistant-box--info">
+        <strong>Resumen</strong>
+        <p>{{ wizardSummary }}</p>
+      </div>
+
+      @if (!wizardIsReady) {
+        <div class="assistant-step">
+          <div class="assistant-step__badge">2</div>
+          <div class="assistant-step__content">
+            <h2>Una pregunta más</h2>
+            <p class="assistant-question">{{ wizardCurrentQuestion }}</p>
+
+            @if (wizardSuggestedAnswers.length) {
+              <div class="assistant-suggestions">
+                @for (option of wizardSuggestedAnswers; track option) {
+                  <button
+                    type="button"
+                    class="assistant-suggestion"
+                    (click)="answerWizard(option)"
+                  >
+                    {{ option }}
+                  </button>
+                }
+              </div>
+            }
+
+            <lib-input
+              formControlName="answer"
+              label="Tu respuesta"
+            ></lib-input>
+
+            <div class="assistant-actions">
+              <lib-button
+                variant="primary"
+                label="Responder"
+                [loading]="wizardLoading"
+                (clicked)="answerWizard()"
+              ></lib-button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="assistant-step assistant-step--success">
+          <div class="assistant-step__badge">3</div>
+          <div class="assistant-step__content">
+            <h2>La spec está lista</h2>
+            <p>Puedes generar el zip directamente o revisar el modo avanzado.</p>
+
+            <div class="assistant-actions">
+              <lib-button
+                variant="secondary"
+                label="Aplicar al editor avanzado"
+                (clicked)="applyWizardSpec()"
+              ></lib-button>
+
+              <lib-button
+                variant="primary"
+                label="Generar zip con IA"
+                [loading]="wizardGenerateLoading"
+                (clicked)="generateFromWizardSpec()"
+              ></lib-button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="assistant-actions assistant-actions--left">
+        @if (wizardResult?.draftSpec) {
+          <lib-button
+            variant="secondary"
+            [label]="showWizardJson ? 'Ocultar spec avanzada' : 'Ver spec avanzada'"
+            (clicked)="toggleWizardJson()"
+          ></lib-button>
+        }
+      </div>
+
+      @if (showWizardJson && wizardResult?.draftSpec) {
+        <div class="assistant-box assistant-box--json">
+          <pre class="generator-json-preview">{{ wizardDraftSpecJson }}</pre>
+        </div>
+      }
+    }
+
+    @if (wizardErrorMessage) {
+      <div class="generator-page__error">{{ wizardErrorMessage }}</div>
+    }
+  </section>
 
   @if (errorMessage) {
     <div class="generator-page__error">{{ errorMessage }}</div>
   }
 
   <section class="generator-card">
-    <div class="generator-grid generator-grid--2">
-      <lib-input formControlName="featureName" label="Nombre feature"></lib-input>
-      <lib-input formControlName="entityName" label="Entidad singular"></lib-input>
-      <lib-input formControlName="entityNamePlural" label="Entidad plural"></lib-input>
-      <lib-select
-        formControlName="pattern"
-        label="Patrón"
-        [options]="patternOptions"
-      ></lib-select>
-      <lib-input formControlName="route" label="Ruta"></lib-input>
-      <lib-input
-        formControlName="libraryImportPath"
-        label="Import librería"
-      ></lib-input>
-    </div>
+    <div class="generator-card__header">
+      <div>
+        <h2>Editor manual avanzado</h2>
+        <p>Úsalo solo si quieres revisar o ajustar la spec a mano.</p>
+      </div>
 
-    <div class="generator-actions">
-      <label><input type="checkbox" formControlName="create" /> Crear</label>
-      <label><input type="checkbox" formControlName="edit" /> Editar</label>
-      <label><input type="checkbox" formControlName="delete" /> Eliminar</label>
-    </div>
-  </section>
-
-  <section class="generator-card">
-    <div class="generator-fields__header">
-      <h2>Campos principales</h2>
       <lib-button
         variant="secondary"
-        label="Añadir campo"
-        (clicked)="addField()"
+        [label]="showManualEditor ? 'Ocultar editor' : 'Abrir editor'"
+        (clicked)="toggleManualEditor()"
       ></lib-button>
     </div>
 
-    <div formArrayName="fields" class="generator-fields">
-      @for (field of fields.controls; track getFieldUid(field)) {
-        <div class="generator-field" [formGroupName]="$index">
-          <div class="generator-grid generator-grid--3">
-            <lib-input formControlName="name" label="name"></lib-input>
-            <lib-input formControlName="label" label="label"></lib-input>
-            <lib-input formControlName="tsType" label="tsType"></lib-input>
+    @if (showManualEditor) {
+      <div class="generator-advanced">
+        <div class="generator-page__header">
+          <div>
+            <h3>CRUD generator</h3>
+            <p>Construye la spec y genera el zip del módulo Angular.</p>
+          </div>
+          <lib-button
+            variant="primary"
+            label="Generar zip"
+            [loading]="loading"
+            (clicked)="generate()"
+          ></lib-button>
+        </div>
+
+        <section class="generator-card generator-card--inner" [formGroup]="form">
+          <div class="generator-grid generator-grid--2">
+            <lib-input formControlName="featureName" label="Nombre feature"></lib-input>
+            <lib-input formControlName="entityName" label="Entidad singular"></lib-input>
+            <lib-input formControlName="entityNamePlural" label="Entidad plural"></lib-input>
             <lib-select
-              formControlName="controlType"
-              label="controlType"
-              [options]="controlTypeOptions"
+              formControlName="pattern"
+              label="Patrón"
+              [options]="patternOptions"
             ></lib-select>
-            <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
+            <lib-input formControlName="route" label="Ruta"></lib-input>
             <lib-input
-              formControlName="optionsEndpoint"
-              label="optionsEndpoint"
+              formControlName="libraryImportPath"
+              label="Import librería"
             ></lib-input>
           </div>
 
-          <label class="generator-label">options JSON</label>
-          <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
-
           <div class="generator-actions">
-            <label><input type="checkbox" formControlName="required" /> required</label>
-            <label><input type="checkbox" formControlName="inTable" /> inTable</label>
-            <label><input type="checkbox" formControlName="inForm" /> inForm</label>
-            <label><input type="checkbox" formControlName="sortable" /> sortable</label>
-            <label><input type="checkbox" formControlName="filterable" /> filterable</label>
-            <label><input type="checkbox" formControlName="editable" /> editable</label>
+            <label><input type="checkbox" formControlName="create" /> Crear</label>
+            <label><input type="checkbox" formControlName="edit" /> Editar</label>
+            <label><input type="checkbox" formControlName="delete" /> Eliminar</label>
           </div>
+        </section>
 
-          <div class="generator-field__footer">
+        <section class="generator-card generator-card--inner" [formGroup]="form">
+          <div class="generator-fields__header">
+            <h3>Campos principales</h3>
             <lib-button
-              variant="danger"
-              label="Eliminar campo"
-              (clicked)="removeField($index)"
+              variant="secondary"
+              label="Añadir campo"
+              (clicked)="addField()"
             ></lib-button>
           </div>
-        </div>
-      }
-    </div>
-  </section>
 
-  @if (isDetailPattern) {
-    <section class="generator-card" [formGroup]="detailGroup">
-      <div class="generator-fields__header">
-        <h2>Detalle relacionado</h2>
-      </div>
+          <div formArrayName="fields" class="generator-fields">
+            @for (field of fields.controls; track getFieldUid(field)) {
+              <div class="generator-field" [formGroupName]="$index">
+                <div class="generator-grid generator-grid--3">
+                  <lib-input formControlName="name" label="name"></lib-input>
+                  <lib-input formControlName="label" label="label"></lib-input>
+                  <lib-input formControlName="tsType" label="tsType"></lib-input>
+                  <lib-select
+                    formControlName="controlType"
+                    label="controlType"
+                    [options]="controlTypeOptions"
+                  ></lib-select>
+                  <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
+                  <lib-input
+                    formControlName="optionsEndpoint"
+                    label="optionsEndpoint"
+                  ></lib-input>
+                </div>
 
-      <div class="generator-grid generator-grid--2">
-        <lib-input formControlName="name" label="name detalle"></lib-input>
-        <lib-input formControlName="title" label="title detalle"></lib-input>
-        <lib-input formControlName="entityName" label="Entidad detalle singular"></lib-input>
-        <lib-input formControlName="entityNamePlural" label="Entidad detalle plural"></lib-input>
-        <lib-select
-          formControlName="selectionMode"
-          label="Modo de selección"
-          [options]="detailSelectionModeOptions"
-        ></lib-select>
-      </div>
+                <label class="generator-label">options JSON</label>
+                <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
 
-      <div class="generator-actions">
-        <label><input type="checkbox" formControlName="editable" /> Detalle editable inline</label>
-      </div>
+                <div class="generator-actions">
+                  <label><input type="checkbox" formControlName="required" /> required</label>
+                  <label><input type="checkbox" formControlName="inTable" /> inTable</label>
+                  <label><input type="checkbox" formControlName="inForm" /> inForm</label>
+                  <label><input type="checkbox" formControlName="sortable" /> sortable</label>
+                  <label><input type="checkbox" formControlName="filterable" /> filterable</label>
+                  <label><input type="checkbox" formControlName="editable" /> editable</label>
+                </div>
 
-      <div class="generator-fields__header generator-fields__header--spaced">
-        <h3>Campos del detalle</h3>
-        <lib-button
-          variant="secondary"
-          label="Añadir campo detalle"
-          (clicked)="addDetailField()"
-        ></lib-button>
-      </div>
+                <div class="generator-field__footer">
+                  <lib-button
+                    variant="danger"
+                    label="Eliminar campo"
+                    (clicked)="removeField($index)"
+                  ></lib-button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
 
-      <div formArrayName="fields" class="generator-fields">
-        @for (field of detailFields.controls; track getFieldUid(field)) {
-          <div class="generator-field" [formGroupName]="$index">
-            <div class="generator-grid generator-grid--3">
-              <lib-input formControlName="name" label="name"></lib-input>
-              <lib-input formControlName="label" label="label"></lib-input>
-              <lib-input formControlName="tsType" label="tsType"></lib-input>
-              <lib-select
-                formControlName="controlType"
-                label="controlType"
-                [options]="controlTypeOptions"
-              ></lib-select>
-              <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
-              <lib-input
-                formControlName="optionsEndpoint"
-                label="optionsEndpoint"
-              ></lib-input>
+        @if (isDetailPattern) {
+          <section class="generator-card generator-card--inner" [formGroup]="detailGroup">
+            <div class="generator-fields__header">
+              <h3>Detalle relacionado</h3>
             </div>
 
-            <label class="generator-label">options JSON</label>
-            <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
+            <div class="generator-grid generator-grid--2">
+              <lib-input formControlName="name" label="name detalle"></lib-input>
+              <lib-input formControlName="title" label="title detalle"></lib-input>
+              <lib-input formControlName="entityName" label="Entidad detalle singular"></lib-input>
+              <lib-input formControlName="entityNamePlural" label="Entidad detalle plural"></lib-input>
+              <lib-select
+                formControlName="selectionMode"
+                label="Modo de selección"
+                [options]="detailSelectionModeOptions"
+              ></lib-select>
+            </div>
 
             <div class="generator-actions">
-              <label><input type="checkbox" formControlName="required" /> required</label>
-              <label><input type="checkbox" formControlName="inTable" /> inTable</label>
-              <label><input type="checkbox" formControlName="inForm" /> inForm</label>
-              <label><input type="checkbox" formControlName="sortable" /> sortable</label>
-              <label><input type="checkbox" formControlName="filterable" /> filterable</label>
-              <label><input type="checkbox" formControlName="editable" /> editable</label>
+              <label><input type="checkbox" formControlName="editable" /> Detalle editable inline</label>
             </div>
 
-            <div class="generator-field__footer">
+            <div class="generator-fields__header generator-fields__header--spaced">
+              <h3>Campos del detalle</h3>
               <lib-button
-                variant="danger"
-                label="Eliminar campo detalle"
-                (clicked)="removeDetailField($index)"
+                variant="secondary"
+                label="Añadir campo detalle"
+                (clicked)="addDetailField()"
               ></lib-button>
             </div>
-          </div>
+
+            <div formArrayName="fields" class="generator-fields">
+              @for (field of detailFields.controls; track getFieldUid(field)) {
+                <div class="generator-field" [formGroupName]="$index">
+                  <div class="generator-grid generator-grid--3">
+                    <lib-input formControlName="name" label="name"></lib-input>
+                    <lib-input formControlName="label" label="label"></lib-input>
+                    <lib-input formControlName="tsType" label="tsType"></lib-input>
+                    <lib-select
+                      formControlName="controlType"
+                      label="controlType"
+                      [options]="controlTypeOptions"
+                    ></lib-select>
+                    <lib-input formControlName="defaultValue" label="defaultValue"></lib-input>
+                    <lib-input
+                      formControlName="optionsEndpoint"
+                      label="optionsEndpoint"
+                    ></lib-input>
+                  </div>
+
+                  <label class="generator-label">options JSON</label>
+                  <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
+
+                  <div class="generator-actions">
+                    <label><input type="checkbox" formControlName="required" /> required</label>
+                    <label><input type="checkbox" formControlName="inTable" /> inTable</label>
+                    <label><input type="checkbox" formControlName="inForm" /> inForm</label>
+                    <label><input type="checkbox" formControlName="sortable" /> sortable</label>
+                    <label><input type="checkbox" formControlName="filterable" /> filterable</label>
+                    <label><input type="checkbox" formControlName="editable" /> editable</label>
+                  </div>
+
+                  <div class="generator-field__footer">
+                    <lib-button
+                      variant="danger"
+                      label="Eliminar campo detalle"
+                      (clicked)="removeDetailField($index)"
+                    ></lib-button>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
         }
       </div>
-    </section>
-  }
+    }
+  </section>
 </div>
