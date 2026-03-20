@@ -54,6 +54,12 @@ MUY IMPORTANTE:
 - Si status = "needs_input", currentQuestion debe corresponder al siguiente dato faltante real.
 - Si status = "ready", currentQuestion debe ser null.
 
+USO DE EJEMPLOS APROBADOS:
+- Se te pueden proporcionar ejemplos aprobados del proyecto.
+- Úsalos como referencia de estilo, naming, patrones y tipos.
+- No copies ciegamente un ejemplo si no encaja con la petición actual.
+- Si un ejemplo es claramente parecido, reduce preguntas innecesarias y aprovéchalo.
+
 FORMATO DE RESPUESTA OBLIGATORIO:
 {
   "status": "needs_input" | "ready",
@@ -93,7 +99,12 @@ Devuelve SOLO JSON válido.
 `.trim();
 }
 
-export function buildWizardUserPrompt({ description, state = null, answer = null }) {
+export function buildWizardUserPrompt({
+  description,
+  state = null,
+  answer = null,
+  approvedExamples = [],
+}) {
   return `
 DESCRIPCIÓN INICIAL:
 ${description}
@@ -104,11 +115,15 @@ ${JSON.stringify(state, null, 2)}
 RESPUESTA DEL USUARIO:
 ${JSON.stringify(answer, null, 2)}
 
+EJEMPLOS APROBADOS RELEVANTES:
+${JSON.stringify(approvedExamples, null, 2)}
+
 Recuerda:
 - Conserva lo ya respondido.
 - No reinicies campos ya resueltos.
 - Haz SOLO la siguiente pregunta necesaria.
 - Si ya puedes construir la spec final, devuelve status = "ready".
+- Si los ejemplos aprobados son relevantes, úsalos para proponer mejor.
 
 Devuelve SOLO JSON válido con:
 - status

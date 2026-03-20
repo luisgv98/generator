@@ -14,8 +14,13 @@ export class AiSpecAssistantService {
     });
   }
 
-  answerWizard(state: AiWizardState, answer: string): Observable<AiWizardResponse> {
+  answerWizard(
+    sessionId: number,
+    state: AiWizardState,
+    answer: string
+  ): Observable<AiWizardResponse> {
     return this.http.post<AiWizardResponse>(`${this.baseUrl}/answer`, {
+      sessionId,
       state,
       answer,
     });

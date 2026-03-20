@@ -70,6 +70,33 @@
         <p>{{ wizardSummary }}</p>
       </div>
 
+      @if (wizardSuggestions.length) {
+        <div class="assistant-box assistant-box--suggestions">
+          <strong>Sugerencias basadas en ejemplos aprobados</strong>
+
+          <div class="assistant-suggestion-list">
+            @for (suggestion of wizardSuggestions; track suggestion.type + '-' + suggestion.key) {
+              <div class="assistant-suggestion-card">
+                <p>{{ suggestion.message }}</p>
+                <div class="assistant-suggestion-card__meta">
+                  Ejemplos: {{ suggestion.sourceExampleIds.join(', ') }}
+                </div>
+
+                @if (suggestion.type === 'field-config') {
+                  <div class="assistant-actions assistant-actions--left">
+                    <lib-button
+                      variant="secondary"
+                      label="Aplicar al editor"
+                      (clicked)="applySuggestion(suggestion)"
+                    ></lib-button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
       @if (!wizardIsReady) {
         <div class="assistant-step">
           <div class="assistant-step__badge">2</div>
@@ -243,13 +270,27 @@
                 <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
 
                 <div class="generator-actions">
-                  <label><input type="checkbox" formControlName="required" /> required</label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      formControlName="required"
+                      [disabled]="isIdField(field)"
+                    />
+                    required
+                  </label>
                   <label><input type="checkbox" formControlName="inTable" /> inTable</label>
                   <label><input type="checkbox" formControlName="inForm" /> inForm</label>
                   <label><input type="checkbox" formControlName="sortable" /> sortable</label>
                   <label><input type="checkbox" formControlName="filterable" /> filterable</label>
                   <label><input type="checkbox" formControlName="editable" /> editable</label>
                 </div>
+
+                @if (isSelectStaticField(field)) {
+                  <div class="generator-help">
+                    <strong>Formato esperado para options JSON:</strong>
+                    <pre class="generator-help__code">{{ getSelectStaticHelp() }}</pre>
+                  </div>
+                }
 
                 <div class="generator-field__footer">
                   <lib-button
@@ -317,13 +358,27 @@
                   <textarea formControlName="optionsJson" class="generator-textarea"></textarea>
 
                   <div class="generator-actions">
-                    <label><input type="checkbox" formControlName="required" /> required</label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        formControlName="required"
+                        [disabled]="isIdField(field)"
+                      />
+                      required
+                    </label>
                     <label><input type="checkbox" formControlName="inTable" /> inTable</label>
                     <label><input type="checkbox" formControlName="inForm" /> inForm</label>
                     <label><input type="checkbox" formControlName="sortable" /> sortable</label>
                     <label><input type="checkbox" formControlName="filterable" /> filterable</label>
                     <label><input type="checkbox" formControlName="editable" /> editable</label>
                   </div>
+
+                  @if (isSelectStaticField(field)) {
+                    <div class="generator-help">
+                      <strong>Formato esperado para options JSON:</strong>
+                      <pre class="generator-help__code">{{ getSelectStaticHelp() }}</pre>
+                    </div>
+                  }
 
                   <div class="generator-field__footer">
                     <lib-button
@@ -337,6 +392,196 @@
             </div>
           </section>
         }
+      </div>
+    }
+  </section>
+
+  <section class="generator-card">
+    <div class="generator-card__header">
+      <div>
+        <h2>Aprendizaje y memoria</h2>
+        <p>Gestiona sesiones, ejemplos aprobados y revisa lo que la IA está guardando.</p>
+      </div>
+
+      <lib-button
+        variant="secondary"
+        [label]="showLearningPanel ? 'Ocultar panel' : 'Abrir panel'"
+        (clicked)="toggleLearningPanel()"
+      ></lib-button>
+    </div>
+
+    @if (showLearningPanel) {
+      <div class="learning-panel">
+        @if (learningMessage) {
+          <div class="generator-page__info">{{ learningMessage }}</div>
+        }
+
+        <div class="learning-grid">
+          <section class="learning-card">
+            <div class="learning-card__header">
+              <div>
+                <h3>Sesiones</h3>
+                <p>Histórico de sesiones del asistente.</p>
+              </div>
+
+              <div class="learning-card__actions">
+                <lib-button
+                  variant="secondary"
+                  label="Recargar"
+                  [loading]="sessionsLoading"
+                  (clicked)="refreshSessions()"
+                ></lib-button>
+
+                <lib-button
+                  variant="danger"
+                  label="Borrar sesiones"
+                  (clicked)="deleteAllSessions()"
+                ></lib-button>
+              </div>
+            </div>
+
+            @if (sessionsError) {
+              <div class="generator-page__error">{{ sessionsError }}</div>
+            }
+
+            <div class="learning-list">
+              @for (session of sessions; track session.id) {
+                <article class="learning-list__item">
+                  <div class="learning-list__body">
+                    <strong>#{{ session.id }} · {{ session.initial_prompt }}</strong>
+                    <div class="learning-meta">
+                      {{ session.source }} · {{ session.status }} · {{ session.model_name || 'sin modelo' }}
+                    </div>
+                  </div>
+
+                  <div class="learning-list__actions">
+                    <button type="button" class="learning-link" (click)="loadSessionDetail(session.id)">
+                      Ver
+                    </button>
+                    <button type="button" class="learning-link learning-link--danger" (click)="deleteSession(session.id)">
+                      Borrar
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="learning-card">
+            <div class="learning-card__header">
+              <div>
+                <h3>Detalle de sesión</h3>
+                <p>Pasos, specs y diffs de la sesión seleccionada.</p>
+              </div>
+
+              @if (selectedSessionDetail?.session) {
+                <div class="learning-card__actions">
+                  <lib-button
+                    variant="secondary"
+                    label="Aprobar final"
+                    [loading]="approvingExample"
+                    (clicked)="approveSelectedSessionAsExample('final')"
+                  ></lib-button>
+
+                  <lib-button
+                    variant="secondary"
+                    label="Aprobar proposed"
+                    [loading]="approvingExample"
+                    (clicked)="approveSelectedSessionAsExample('proposed')"
+                  ></lib-button>
+                </div>
+              }
+            </div>
+
+            @if (!selectedSessionDetail) {
+              <p class="learning-empty">Selecciona una sesión para ver el detalle.</p>
+            } @else {
+              <div class="learning-detail">
+                <div class="learning-detail__summary">
+                  <strong>Sesión #{{ selectedSessionDetail.session.id }}</strong>
+                  <div class="learning-meta">
+                    Specs: {{ getSessionSpecsCount() }} · Diffs: {{ getSessionDiffsCount() }}
+                  </div>
+                </div>
+
+                <div class="learning-block">
+                  <h4>Steps</h4>
+                  <div class="learning-code-list">
+                    @for (step of selectedSessionDetail.steps; track step.id) {
+                      <pre class="learning-code">{{ step.role }} · {{ step.message }}</pre>
+                    }
+                  </div>
+                </div>
+
+                <div class="learning-block">
+                  <h4>Specs</h4>
+                  <div class="learning-code-list">
+                    @for (spec of selectedSessionDetail.specs; track spec.id) {
+                      <div class="learning-spec">
+                        <strong>{{ spec.kind }}</strong>
+                        <pre class="learning-code">{{ spec.spec_json | json }}</pre>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="learning-block">
+                  <h4>Diffs</h4>
+                  @if (!selectedSessionDetail.diffs.length) {
+                    <p class="learning-empty">Esta sesión no tiene diffs guardados.</p>
+                  } @else {
+                    <div class="learning-code-list">
+                      @for (diff of selectedSessionDetail.diffs; track diff.id) {
+                        <pre class="learning-code">{{ diff.diff_json | json }}</pre>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        </div>
+
+        <section class="learning-card">
+          <div class="learning-card__header">
+            <div>
+              <h3>Ejemplos aprobados</h3>
+              <p>Casos buenos que luego reutilizaremos en prompts.</p>
+            </div>
+
+            <lib-button
+              variant="secondary"
+              label="Recargar ejemplos"
+              [loading]="examplesLoading"
+              (clicked)="refreshApprovedExamples()"
+            ></lib-button>
+          </div>
+
+          @if (examplesError) {
+            <div class="generator-page__error">{{ examplesError }}</div>
+          }
+
+          <div class="learning-list">
+            @for (example of approvedExamples; track example.id) {
+              <article class="learning-list__item learning-list__item--column">
+                <div class="learning-list__body">
+                  <strong>#{{ example.id }} · {{ example.name }}</strong>
+                  <div class="learning-meta">
+                    {{ example.pattern || 'sin patrón' }} · {{ example.entity_name || 'sin entidad' }}
+                  </div>
+                  <p class="learning-description">{{ example.description }}</p>
+                  <pre class="learning-code learning-code--short">{{ example.spec_json | json }}</pre>
+                </div>
+
+                <div class="learning-list__actions">
+                  <button type="button" class="learning-link learning-link--danger" (click)="deleteApprovedExample(example.id)">
+                    Borrar
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
       </div>
     }
   </section>

@@ -1,30 +1,230 @@
 import { crudSpecSchema } from '../schema.js';
 import { aiWizardResponseSchema } from './ai-wizard.schema.js';
 import { buildWizardSystemPrompt, buildWizardUserPrompt } from './ai-wizard.prompt.js';
+import {
+  addAiSessionStep,
+  createAiSession,
+  getAiSessionById,
+  getNextStepIndex,
+  saveAiSpec,
+  searchApprovedExamples,
+  updateAiSessionStatus,
+} from '../db/repositories/ai-session.repository.js';
 
 export async function startWizard({ description }) {
-  const raw = await callWizardLlm({
-    description,
-    state: buildInitialState(description),
-    answer: null,
+  const initialState = buildInitialState(description);
+
+  const session = createAiSession({
+    source: 'wizard',
+    modelName: process.env.OLLAMA_MODEL || null,
+    initialPrompt: description,
+    status: 'in_progress',
   });
 
-  return normalizeWizardResponse(raw, buildInitialState(description));
+  addStep(session.id, 'user', description);
+
+  const approvedExamples = findRelevantExamples({
+    description,
+    state: initialState,
+  });
+
+  const raw = await callWizardLlm({
+    description,
+    state: initialState,
+    answer: null,
+    approvedExamples,
+  });
+
+  const result = normalizeWizardResponse(raw, initialState, approvedExamples, null);
+  const enriched = {
+    sessionId: session.id,
+    ...result,
+  };
+
+  addAssistantMessages(session.id, enriched);
+
+  if (enriched.status === 'ready' && enriched.draftSpec) {
+    saveAiSpec({
+      sessionId: session.id,
+      kind: 'proposed',
+      spec: enriched.draftSpec,
+    });
+
+    updateAiSessionStatus(session.id, 'completed');
+  }
+
+  return aiWizardResponseSchema.parse(enriched);
 }
 
-export async function answerWizard({ state, answer }) {
+export async function answerWizard({ sessionId, state, answer }) {
+  const session = getAiSessionById(sessionId);
+
+  if (!session) {
+    throw new Error(`No existe la sesión ${sessionId}`);
+  }
+
+  addStep(sessionId, 'user', answer);
+
+  if (state?.currentQuestionKey === 'exampleSuggestion' && state?.pendingSuggestion) {
+    const locallyResolvedState = repairWizardState(
+      applyPendingSuggestionAnswer(state, answer)
+    );
+
+    const approvedExamples = findRelevantExamples({
+      description: locallyResolvedState.description,
+      state: locallyResolvedState,
+    });
+
+    const availableSuggestions = buildSuggestionsFromExamples(
+      locallyResolvedState,
+      approvedExamples
+    );
+
+    const pendingSuggestion = pickNextSuggestion(
+      locallyResolvedState,
+      availableSuggestions
+    );
+
+    const nextQuestion = getNextQuestionKey(locallyResolvedState, pendingSuggestion);
+
+    let result;
+
+    if (nextQuestion) {
+      const stateForQuestion =
+        nextQuestion === 'exampleSuggestion' && pendingSuggestion
+          ? {
+              ...locallyResolvedState,
+              currentQuestionKey: 'exampleSuggestion',
+              pendingSuggestion,
+            }
+          : {
+              ...locallyResolvedState,
+              currentQuestionKey: nextQuestion,
+              pendingSuggestion: null,
+            };
+
+      result = {
+        status: 'needs_input',
+        state: stateForQuestion,
+        ui: {
+          title: `Asistente para ${locallyResolvedState.entityNamePlural}`,
+          summary: buildSummary(locallyResolvedState, false),
+          currentQuestion:
+            nextQuestion === 'exampleSuggestion' && pendingSuggestion
+              ? buildSuggestionQuestion(pendingSuggestion)
+              : questionText(nextQuestion, locallyResolvedState),
+          suggestedAnswers:
+            nextQuestion === 'exampleSuggestion'
+              ? ['Sí', 'No']
+              : suggestedAnswers(nextQuestion, locallyResolvedState),
+        },
+        suggestions: availableSuggestions,
+        draftSpec: null,
+      };
+    } else {
+      const finalState = {
+        ...locallyResolvedState,
+        currentQuestionKey: null,
+        pendingSuggestion: null,
+      };
+
+      const draftSpec = buildSpecFromState(finalState);
+      const validatedSpec = crudSpecSchema.parse(draftSpec);
+
+      result = {
+        status: 'ready',
+        state: finalState,
+        ui: {
+          title: `Asistente para ${locallyResolvedState.entityNamePlural}`,
+          summary: buildSummary(locallyResolvedState, true),
+          currentQuestion: null,
+          suggestedAnswers: [],
+        },
+        suggestions: availableSuggestions,
+        draftSpec: validatedSpec,
+      };
+    }
+
+    const enriched = {
+      sessionId,
+      ...result,
+    };
+
+    addAssistantMessages(sessionId, enriched);
+
+    if (enriched.status === 'ready' && enriched.draftSpec) {
+      saveAiSpec({
+        sessionId,
+        kind: 'proposed',
+        spec: enriched.draftSpec,
+      });
+
+      updateAiSessionStatus(sessionId, 'completed');
+    }
+
+    return aiWizardResponseSchema.parse(enriched);
+  }
+
+  const approvedExamples = findRelevantExamples({
+    description: state.description,
+    state,
+  });
+
   const raw = await callWizardLlm({
     description: state.description,
     state,
     answer,
+    approvedExamples,
   });
 
-  return normalizeWizardResponse(raw, state);
+  const result = normalizeWizardResponse(raw, state, approvedExamples, answer);
+  const enriched = {
+    sessionId,
+    ...result,
+  };
+
+  addAssistantMessages(sessionId, enriched);
+
+  if (enriched.status === 'ready' && enriched.draftSpec) {
+    saveAiSpec({
+      sessionId,
+      kind: 'proposed',
+      spec: enriched.draftSpec,
+    });
+
+    updateAiSessionStatus(sessionId, 'completed');
+  }
+
+  return aiWizardResponseSchema.parse(enriched);
 }
 
-async function callWizardLlm({ description, state, answer }) {
+function findRelevantExamples({ description, state }) {
+  const examples = searchApprovedExamples({
+    text: `${description} ${state?.entityName ?? ''} ${state?.entityNamePlural ?? ''}`,
+    entityName: state?.entityName ?? null,
+    pattern: null,
+    limit: 3,
+  });
+
+  return examples.map((example) => ({
+    id: example.id,
+    name: example.name,
+    description: example.description,
+    tags: example.tags_json,
+    pattern: example.pattern,
+    entityName: example.entity_name,
+    spec: example.spec_json,
+  }));
+}
+
+async function callWizardLlm({ description, state, answer, approvedExamples }) {
   const systemPrompt = buildWizardSystemPrompt();
-  const userPrompt = buildWizardUserPrompt({ description, state, answer });
+  const userPrompt = buildWizardUserPrompt({
+    description,
+    state,
+    answer,
+    approvedExamples,
+  });
 
   const provider = (process.env.AI_PROVIDER || 'ollama').toLowerCase();
 
@@ -91,50 +291,90 @@ async function callOllamaJson({ systemPrompt, userPrompt }) {
   }
 }
 
-function normalizeWizardResponse(raw, previousState) {
-  const parsed = aiWizardResponseSchema.parse(raw);
+function normalizeWizardResponse(raw, previousState, approvedExamples = [], userAnswer = null) {
+  const parsed = aiWizardResponseSchema
+    .omit({ sessionId: true, suggestions: true })
+    .parse(raw);
 
-  const mergedState = mergeWizardState(previousState, parsed.state);
+  let mergedState = mergeWizardState(previousState, parsed.state);
+  mergedState = applyPendingSuggestionAnswer(mergedState, userAnswer);
   const repairedState = repairWizardState(mergedState);
-  const nextQuestion = getNextQuestionKey(repairedState);
+
+  const availableSuggestions = buildSuggestionsFromExamples(repairedState, approvedExamples);
+  const pendingSuggestion = pickNextSuggestion(repairedState, availableSuggestions);
+  const nextQuestion = getNextQuestionKey(repairedState, pendingSuggestion);
 
   if (nextQuestion) {
+    const stateForQuestion =
+      nextQuestion === 'exampleSuggestion' && pendingSuggestion
+        ? {
+            ...repairedState,
+            currentQuestionKey: 'exampleSuggestion',
+            pendingSuggestion,
+          }
+        : {
+            ...repairedState,
+            currentQuestionKey: nextQuestion,
+            pendingSuggestion: null,
+          };
+
     return {
       status: 'needs_input',
-      state: {
-        ...repairedState,
-        currentQuestionKey: nextQuestion,
-      },
+      state: stateForQuestion,
       ui: {
         title: parsed.ui?.title || `Asistente para ${repairedState.entityNamePlural}`,
         summary: buildSummary(repairedState, false),
-        currentQuestion: questionText(nextQuestion, repairedState),
-        suggestedAnswers: suggestedAnswers(nextQuestion, repairedState),
+        currentQuestion:
+          nextQuestion === 'exampleSuggestion' && pendingSuggestion
+            ? buildSuggestionQuestion(pendingSuggestion)
+            : questionText(nextQuestion, repairedState),
+        suggestedAnswers:
+          nextQuestion === 'exampleSuggestion'
+            ? ['Sí', 'No']
+            : suggestedAnswers(nextQuestion, repairedState),
       },
+      suggestions: availableSuggestions,
       draftSpec: null,
     };
   }
 
-  const draftSpec = buildSpecFromState(repairedState);
+  const finalState = {
+    ...repairedState,
+    currentQuestionKey: null,
+    pendingSuggestion: null,
+  };
+
+  const draftSpec = buildSpecFromState(finalState);
   const validatedSpec = crudSpecSchema.parse(draftSpec);
 
   return {
     status: 'ready',
-    state: {
-      ...repairedState,
-      currentQuestionKey: null,
-    },
+    state: finalState,
     ui: {
       title: parsed.ui?.title || `Asistente para ${repairedState.entityNamePlural}`,
       summary: buildSummary(repairedState, true),
       currentQuestion: null,
       suggestedAnswers: [],
     },
+    suggestions: availableSuggestions,
     draftSpec: validatedSpec,
   };
 }
 
 function mergeWizardState(previousState, nextState) {
+  const nextAcceptedSuggestionKeys = Array.isArray(nextState.acceptedSuggestionKeys)
+    ? nextState.acceptedSuggestionKeys
+    : null;
+
+  const nextRejectedSuggestionKeys = Array.isArray(nextState.rejectedSuggestionKeys)
+    ? nextState.rejectedSuggestionKeys
+    : null;
+
+  const nextAcceptedFieldConfigs =
+    nextState.acceptedFieldConfigs && typeof nextState.acceptedFieldConfigs === 'object'
+      ? nextState.acceptedFieldConfigs
+      : null;
+
   return {
     ...previousState,
     ...nextState,
@@ -166,6 +406,31 @@ function mergeWizardState(previousState, nextState) {
     route: keepNullableString(previousState.route, nextState.route),
 
     currentQuestionKey: nextState.currentQuestionKey ?? previousState.currentQuestionKey ?? null,
+    pendingSuggestion: nextState.pendingSuggestion ?? previousState.pendingSuggestion ?? null,
+
+    acceptedSuggestionKeys:
+      nextAcceptedSuggestionKeys && nextAcceptedSuggestionKeys.length > 0
+        ? uniqueStrings([
+            ...(previousState.acceptedSuggestionKeys ?? []),
+            ...nextAcceptedSuggestionKeys,
+          ])
+        : (previousState.acceptedSuggestionKeys ?? []),
+
+    rejectedSuggestionKeys:
+      nextRejectedSuggestionKeys && nextRejectedSuggestionKeys.length > 0
+        ? uniqueStrings([
+            ...(previousState.rejectedSuggestionKeys ?? []),
+            ...nextRejectedSuggestionKeys,
+          ])
+        : (previousState.rejectedSuggestionKeys ?? []),
+
+    acceptedFieldConfigs:
+      nextAcceptedFieldConfigs && Object.keys(nextAcceptedFieldConfigs).length > 0
+        ? {
+            ...(previousState.acceptedFieldConfigs ?? {}),
+            ...nextAcceptedFieldConfigs,
+          }
+        : (previousState.acceptedFieldConfigs ?? {}),
   };
 }
 
@@ -189,14 +454,144 @@ function repairWizardState(state) {
 
   repaired.mainFields = normalizeFieldNames(repaired.mainFields || []);
 
-  if (!repaired.route || !repaired.route.trim()) {
+  if (!repaired.route || !String(repaired.route).trim()) {
     repaired.route = null;
+  }
+
+  if (!Array.isArray(repaired.acceptedSuggestionKeys)) {
+    repaired.acceptedSuggestionKeys = [];
+  }
+
+  if (!Array.isArray(repaired.rejectedSuggestionKeys)) {
+    repaired.rejectedSuggestionKeys = [];
+  }
+
+  if (!repaired.acceptedFieldConfigs || typeof repaired.acceptedFieldConfigs !== 'object') {
+    repaired.acceptedFieldConfigs = {};
+  }
+
+  if (repaired.pendingSuggestion === undefined) {
+    repaired.pendingSuggestion = null;
   }
 
   return repaired;
 }
 
-function getNextQuestionKey(state) {
+function applyPendingSuggestionAnswer(state, userAnswer) {
+  if (
+    state?.currentQuestionKey !== 'exampleSuggestion' ||
+    !state?.pendingSuggestion ||
+    !userAnswer
+  ) {
+    return state;
+  }
+
+  const normalized = normalizeYesNo(userAnswer);
+  const suggestion = state.pendingSuggestion;
+  const key = suggestion.key;
+
+  const next = {
+    ...state,
+    pendingSuggestion: null,
+    currentQuestionKey: null,
+  };
+
+  if (normalized === 'yes') {
+    if (!next.acceptedSuggestionKeys.includes(key)) {
+      next.acceptedSuggestionKeys = [...next.acceptedSuggestionKeys, key];
+    }
+
+    if (suggestion.type === 'field-config') {
+      next.acceptedFieldConfigs = {
+        ...next.acceptedFieldConfigs,
+        [key]: suggestion.payload?.config ?? {},
+      };
+    }
+  } else {
+    if (!next.rejectedSuggestionKeys.includes(key)) {
+      next.rejectedSuggestionKeys = [...next.rejectedSuggestionKeys, key];
+    }
+  }
+
+  return next;
+}
+
+function buildSuggestionsFromExamples(state, approvedExamples) {
+  const suggestions = [];
+
+  for (const fieldName of state.mainFields || []) {
+    if (state.acceptedFieldConfigs?.[fieldName]) {
+      continue;
+    }
+
+    const matchingFieldConfigs = approvedExamples
+      .map((example) => ({
+        exampleId: example.id,
+        field: (example.spec?.fields || []).find((field) => field.name === fieldName),
+      }))
+      .filter((item) => item.field);
+
+    if (!matchingFieldConfigs.length) continue;
+
+    const best =
+      matchingFieldConfigs.find(
+        (item) =>
+          item.field.controlType !== 'text' ||
+          (Array.isArray(item.field.options) && item.field.options.length > 0) ||
+          item.field.optionsEndpoint
+      ) ?? null;
+
+    if (!best) continue;
+
+    const field = best.field;
+    const base = buildFieldSpec(fieldName, state.goal === 'crud');
+
+    if (isSameFieldConfig(base, field)) continue;
+
+    suggestions.push({
+      type: 'field-config',
+      key: fieldName,
+      message: `En ejemplos aprobados, "${fieldName}" suele configurarse como ${field.controlType}${field.tsType ? ` (${field.tsType})` : ''}.`,
+      sourceExampleIds: matchingFieldConfigs.map((item) => item.exampleId),
+      payload: {
+        fieldName,
+        config: {
+          tsType: field.tsType,
+          controlType: field.controlType,
+          required: !!field.required,
+          inTable: !!field.inTable,
+          inForm: !!field.inForm,
+          sortable: !!field.sortable,
+          filterable: !!field.filterable,
+          editable: !!field.editable,
+          defaultValue: field.defaultValue,
+          options: field.options ?? [],
+          optionsEndpoint: field.optionsEndpoint ?? undefined,
+        },
+      },
+    });
+  }
+
+  return uniqueSuggestions(suggestions);
+}
+
+function pickNextSuggestion(state, suggestions) {
+  if (state.route) return null;
+
+  return (
+    suggestions.find((suggestion) => {
+      const key = suggestion.key;
+
+      if (state.acceptedSuggestionKeys.includes(key)) return false;
+      if (state.rejectedSuggestionKeys.includes(key)) return false;
+      if (state.acceptedFieldConfigs?.[key]) return false;
+
+      return true;
+    }) ?? null
+  );
+}
+
+function getNextQuestionKey(state, pendingSuggestion = null) {
   if (!state.goal) return 'goal';
   if (!state.mainFields.length) return 'fields';
   if (state.goal === 'crud' && !state.editingMode) return 'editingMode';
@@ -204,8 +599,17 @@ function getNextQuestionKey(state) {
   if (state.goal === 'crud' && state.hasDetail === true && !state.detailSelectionMode) {
     return 'detailSelectionMode';
   }
-  if (!state.route) return 'route';
+
+  if (!state.route) {
+    if (pendingSuggestion) return 'exampleSuggestion';
+    return 'route';
+  }
+
   return null;
+}
+
+function buildSuggestionQuestion(suggestion) {
+  return `${suggestion.message} ¿Quieres reutilizar esa configuración?`;
 }
 
 function questionText(key, state) {
@@ -277,7 +681,13 @@ function buildSpecFromState(state) {
         editable: false,
         options: [],
       },
-      ...state.mainFields.map((field) => buildFieldSpec(field, state.goal === 'crud')),
+      ...state.mainFields.map((field) =>
+        buildFieldSpecWithAcceptedConfig(
+          field,
+          state.goal === 'crud',
+          state.acceptedFieldConfigs?.[field] ?? null
+        )
+      ),
     ],
   };
 
@@ -298,6 +708,21 @@ function buildSpecFromState(state) {
   }
 
   return spec;
+}
+
+function buildFieldSpecWithAcceptedConfig(rawFieldName, includeInForm, acceptedConfig = null) {
+  const base = buildFieldSpec(rawFieldName, includeInForm);
+
+  if (!acceptedConfig) return base;
+
+  return {
+    ...base,
+    ...acceptedConfig,
+    name: base.name,
+    label: base.label,
+    required: base.name === 'id' ? false : (acceptedConfig.required ?? base.required),
+    options: Array.isArray(acceptedConfig.options) ? acceptedConfig.options : base.options,
+  };
 }
 
 function buildDetailFields(state) {
@@ -497,7 +922,7 @@ function buildInitialState(description) {
     featureName: entity.featureName,
     goal: null,
     editingMode: null,
-    hasDetail: entity.entityName === 'Rol' ? null : null,
+    hasDetail: null,
     detailName: entity.entityName === 'Rol' ? 'permisos' : null,
     detailEntityName: entity.entityName === 'Rol' ? 'Permiso' : null,
     detailEntityNamePlural: entity.entityName === 'Rol' ? 'Permisos' : null,
@@ -505,6 +930,10 @@ function buildInitialState(description) {
     mainFields: [],
     route: null,
     currentQuestionKey: 'goal',
+    pendingSuggestion: null,
+    acceptedSuggestionKeys: [],
+    rejectedSuggestionKeys: [],
+    acceptedFieldConfigs: {},
   };
 }
 
@@ -658,4 +1087,67 @@ function keepEnum(previousValue, nextValue) {
 
 function keepBoolean(previousValue, nextValue) {
   return typeof nextValue === 'boolean' ? nextValue : previousValue ?? null;
+}
+
+function normalizeYesNo(value = '') {
+  const normalized = String(value).trim().toLowerCase();
+
+  if (['si', 'sí', 's', 'yes', 'y'].includes(normalized)) return 'yes';
+  return 'no';
+}
+
+function isSameFieldConfig(base, candidate) {
+  return (
+    base.tsType === candidate.tsType &&
+    base.controlType === candidate.controlType &&
+    !!base.required === !!candidate.required &&
+    !!base.inTable === !!candidate.inTable &&
+    !!base.inForm === !!candidate.inForm &&
+    !!base.sortable === !!candidate.sortable &&
+    !!base.filterable === !!candidate.filterable &&
+    !!base.editable === !!candidate.editable &&
+    JSON.stringify(base.options ?? []) === JSON.stringify(candidate.options ?? []) &&
+    (base.optionsEndpoint ?? null) === (candidate.optionsEndpoint ?? null)
+  );
+}
+
+function uniqueSuggestions(suggestions) {
+  const seen = new Set();
+
+  return suggestions.filter((suggestion) => {
+    const key = `${suggestion.type}:${suggestion.key}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+function uniqueStrings(values = []) {
+  return [...new Set(values)];
+}
+
+function addStep(sessionId, role, message) {
+  addAiSessionStep({
+    sessionId,
+    stepIndex: getNextStepIndex(sessionId),
+    role,
+    message,
+  });
+}
+
+function addAssistantMessages(sessionId, result) {
+  if (result.ui?.summary) {
+    addStep(sessionId, 'assistant', `SUMMARY: ${result.ui.summary}`);
+  }
+
+  if (result.ui?.currentQuestion) {
+    addStep(sessionId, 'assistant', `QUESTION: ${result.ui.currentQuestion}`);
+  }
+
+  if (Array.isArray(result.suggestions) && result.suggestions.length) {
+    addStep(sessionId, 'assistant', `SUGGESTIONS: ${JSON.stringify(result.suggestions)}`);
+  }
+
+  if (result.status === 'ready' && result.draftSpec) {
+    addStep(sessionId, 'assistant', `FINAL_SPEC: ${JSON.stringify(result.draftSpec)}`);
+  }
 }

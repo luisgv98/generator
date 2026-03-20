@@ -7,6 +7,16 @@ import { generateCrudFiles } from './templates.js';
 import { aiProposeRequestSchema, aiRefineRequestSchema } from './ai/ai-spec.schema.js';
 import { proposeSpecFromDescription, refineSpecFromAnswers } from './ai/ai-spec.service.js';
 import { aiWizardRouter } from './ai/ai-wizard.routes.js';
+import { runMigrations } from './db/migrations.js';
+import { aiSessionsRouter } from './routes/ai-sessions.routes.js';
+import {
+  getAiSessionById,
+  getLatestAiSpecBySessionAndKind,
+  saveAiSpec,
+  saveSpecDiff,
+} from './db/repositories/ai-session.repository.js';
+import { createSpecDiff } from './utils/spec-diff.js';
+import { approvedExamplesRouter } from './routes/approved-examples.routes.js';
 
 const app = express();
 
@@ -18,7 +28,9 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.post('/api/generator/crud', async (req, res) => {
-  const parsed = crudSpecSchema.safeParse(req.body);
+  const { sessionId, ...specPayload } = req.body ?? {};
+
+  const parsed = crudSpecSchema.safeParse(specPayload);
 
   if (!parsed.success) {
     return res.status(400).json({
@@ -28,6 +40,44 @@ app.post('/api/generator/crud', async (req, res) => {
   }
 
   const spec = parsed.data;
+
+  if (sessionId !== undefined && sessionId !== null) {
+    const numericSessionId = Number(sessionId);
+
+    if (Number.isNaN(numericSessionId)) {
+      return res.status(400).json({
+        message: 'sessionId no es válido.',
+      });
+    }
+
+    const session = getAiSessionById(numericSessionId);
+
+    if (!session) {
+      return res.status(404).json({
+        message: `No existe la sesión ${numericSessionId}.`,
+      });
+    }
+
+    saveAiSpec({
+      sessionId: numericSessionId,
+      kind: 'final',
+      spec,
+    });
+
+    const latestProposed = getLatestAiSpecBySessionAndKind(numericSessionId, 'proposed');
+
+    if (latestProposed?.spec_json) {
+      const diff = createSpecDiff(latestProposed.spec_json, spec);
+
+      if (diff.summary.hasChanges) {
+        saveSpecDiff({
+          sessionId: numericSessionId,
+          diff,
+        });
+      }
+    }
+  }
+
   const files = generateCrudFiles(spec);
   const zip = new JSZip();
 
@@ -74,6 +124,10 @@ app.post('/api/ai/refine-spec', async (req, res) => {
 });
 
 app.use('/api/ai-wizard', aiWizardRouter);
+app.use('/api/ai-sessions', aiSessionsRouter);
+app.use('/api/approved-examples', approvedExamplesRouter);
+
+runMigrations();
 
 const port = process.env.PORT || 3001;
 app.listen(port, () => {
